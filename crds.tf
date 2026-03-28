@@ -15,17 +15,13 @@
 resource "terraform_data" "agent_sandbox_crds" {
   triggers_replace = {
     version = var.agent_sandbox_version
-    cluster = google_container_cluster.agent_sandbox.id
   }
 
   provisioner "local-exec" {
     command = <<EOT
-gcloud container clusters get-credentials ${google_container_cluster.agent_sandbox.name} \
-  --region ${google_container_cluster.agent_sandbox.location} \
-  --project ${google_container_cluster.agent_sandbox.project}
-
-kubectl apply -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/${var.agent_sandbox_version}/manifest.yaml
-kubectl apply -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/${var.agent_sandbox_version}/extensions.yaml
+mkdir -p ${abspath(path.module)}/manifests/vendor
+curl -sL https://github.com/kubernetes-sigs/agent-sandbox/releases/download/${var.agent_sandbox_version}/manifest.yaml -o ${abspath(path.module)}/manifests/vendor/crds-manifest.yaml
+curl -sL https://github.com/kubernetes-sigs/agent-sandbox/releases/download/${var.agent_sandbox_version}/extensions.yaml -o ${abspath(path.module)}/manifests/vendor/crds-extensions.yaml
 EOT
   }
 }

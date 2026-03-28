@@ -37,66 +37,21 @@ EOT
   depends_on = [google_artifact_registry_repository.containers]
 }
 
-resource "terraform_data" "sandbox_router_deployment" {
+resource "terraform_data" "sandbox_router_manifest" {
   triggers_replace = {
-    image        = local.sandbox_router_image
-    gateway_hash = filemd5("${path.module}/gateway.yaml")
+    version = var.agent_sandbox_version
   }
 
   depends_on = [
-    terraform_data.sandbox_router_image,
-    terraform_data.agent_sandbox_crds,
-    kubernetes_namespace.sandbox_router_ns
+    terraform_data.sandbox_router_image
   ]
 
   provisioner "local-exec" {
     command = <<EOT
-set -e
-gcloud container clusters get-credentials ${google_container_cluster.agent_sandbox.name} \
-  --region ${google_container_cluster.agent_sandbox.location} \
-  --project ${google_container_cluster.agent_sandbox.project}
-
-temp_dir=$(mktemp -d)
-cd $temp_dir
-
-curl -sL https://raw.githubusercontent.com/kubernetes-sigs/agent-sandbox/${var.agent_sandbox_version}/clients/python/agentic-sandbox-client/sandbox-router/sandbox_router.yaml -o sandbox_router.yaml
-cp ${abspath(path.module)}/gateway.yaml .
-
-sed -i "s|IMAGE_PLACEHOLDER|${local.sandbox_router_image}|g" sandbox_router.yaml
-
-kubectl apply -n sandbox-router -f sandbox_router.yaml
-kubectl apply -f gateway.yaml
-
-rm -rf $temp_dir
+mkdir -p ${abspath(path.module)}/manifests/vendor
+curl -sL https://raw.githubusercontent.com/kubernetes-sigs/agent-sandbox/${var.agent_sandbox_version}/clients/python/agentic-sandbox-client/sandbox-router/sandbox_router.yaml -o ${abspath(path.module)}/manifests/vendor/sandbox-router-app.yaml
+sed -i "s|IMAGE_PLACEHOLDER|SANDBOX_ROUTER_IMAGE_PLACEHOLDER|g" ${abspath(path.module)}/manifests/vendor/sandbox-router-app.yaml
 EOT
   }
 }
 
-resource "kubernetes_namespace" "sandbox_router_ns" {
-  metadata {
-    name = "sandbox-router"
-  }
-}
-
-resource "kubernetes_network_policy_v1" "allow_router_ingress" {
-  metadata {
-    name      = "allow-router-ingress"
-    namespace = "sandbox-ns"
-  }
-
-  spec {
-    pod_selector {}
-
-    ingress {
-      from {
-        namespace_selector {
-          match_labels = {
-            "kubernetes.io/metadata.name" = "sandbox-router"
-          }
-        }
-      }
-    }
-
-    policy_types = ["Ingress"]
-  }
-}

@@ -94,8 +94,20 @@ resource "google_container_cluster" "agent_sandbox" {
   deletion_protection = false
 }
 
-resource "kubernetes_namespace" "sandbox_ns" {
-  metadata {
-    name = "sandbox-ns"
-  }
+resource "google_artifact_registry_repository" "containers" {
+  project       = module.agent_sandbox_project.project_id
+  location      = var.region
+  repository_id = "containers"
+  description   = "Docker repository for agent sandbox"
+  format        = "DOCKER"
+
+  depends_on = [module.agent_sandbox_project]
+}
+
+resource "google_artifact_registry_repository_iam_member" "gke_node_sa_reader" {
+  project    = google_artifact_registry_repository.containers.project
+  location   = google_artifact_registry_repository.containers.location
+  repository = google_artifact_registry_repository.containers.name
+  role       = "roles/artifactregistry.reader"
+  member     = "serviceAccount:${google_service_account.gke_node_sa.email}"
 }

@@ -1,0 +1,99 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - sandbox-ns.yaml
+  - python-sandbox-sa.yaml
+  - sandbox-router.yaml
+  - adk-agent.yaml
+  - gateway.yaml
+  - python-sandbox-template.yaml
+  - vendor/sandbox-router-app.yaml
+
+configMapGenerator:
+  - name: tf-outputs
+    envs:
+      - tf-outputs.env
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: tf-outputs
+      fieldPath: data.ADK_AGENT_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: adk-agent
+        fieldPaths:
+          - spec.template.spec.containers.[name=adk-agent].image
+  - source:
+      kind: ConfigMap
+      name: tf-outputs
+      fieldPath: data.PYTHON_SANDBOX_IMAGE
+    targets:
+      - select:
+          kind: SandboxTemplate
+          name: python-sandbox-template
+        fieldPaths:
+          - spec.podTemplate.spec.containers.[name=python-runtime].image
+  - source:
+      kind: ConfigMap
+      name: tf-outputs
+      fieldPath: data.SANDBOX_ROUTER_IMAGE
+    targets:
+      - select:
+          kind: Deployment
+          name: sandbox-router-deployment
+        fieldPaths:
+          - spec.template.spec.containers.[name=router].image
+  - source:
+      kind: ConfigMap
+      name: tf-outputs
+      fieldPath: data.GOOGLE_CLOUD_PROJECT
+    targets:
+      - select:
+          kind: Deployment
+          name: adk-agent
+        fieldPaths:
+          - spec.template.spec.containers.[name=adk-agent].env.[name=GOOGLE_CLOUD_PROJECT].value
+  - source:
+      kind: ConfigMap
+      name: tf-outputs
+      fieldPath: data.GOOGLE_CLOUD_LOCATION
+    targets:
+      - select:
+          kind: Deployment
+          name: adk-agent
+        fieldPaths:
+          - spec.template.spec.containers.[name=adk-agent].env.[name=GOOGLE_CLOUD_LOCATION].value
+
+patches:
+  - target:
+      kind: Service
+      name: sandbox-router-svc
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: sandbox-router
+  - target:
+      kind: Deployment
+      name: sandbox-router-deployment
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: sandbox-router

@@ -37,31 +37,5 @@ EOT
   depends_on = [google_artifact_registry_repository.containers]
 }
 
-resource "terraform_data" "python_sandbox_template" {
-  triggers_replace = {
-    image = local.python_runtime_sandbox_image
-  }
 
-  provisioner "local-exec" {
-    command = <<EOT
-gcloud container clusters get-credentials ${google_container_cluster.agent_sandbox.name} \
-  --region ${google_container_cluster.agent_sandbox.location} \
-  --project ${google_container_cluster.agent_sandbox.project}
 
-sed "s|IMAGE_PLACEHOLDER|${local.python_runtime_sandbox_image}|g" ${path.module}/python-sandbox-template.yaml | kubectl apply -f -
-EOT
-  }
-
-  depends_on = [
-    terraform_data.python_runtime_sandbox_image,
-    terraform_data.agent_sandbox_crds,
-    kubernetes_service_account.python_sandbox_sa
-  ]
-}
-
-resource "kubernetes_service_account" "python_sandbox_sa" {
-  metadata {
-    name      = "python-sandbox-sa"
-    namespace = kubernetes_namespace.sandbox_ns.metadata[0].name
-  }
-}
