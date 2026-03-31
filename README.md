@@ -2,6 +2,8 @@
 
 This repository provisions a Google Kubernetes Engine (GKE) cluster equipped with the [Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) and its related infrastructure. The deployment is split into a robust two-step process: Google Cloud infrastructure handled by Terraform, and Kubernetes workloads managed by Kustomize/kubectl.
 
+Check out the [Shared Configuration Storage Guide](persistent-storage/README.md) for instructions on provisioning read-only shared volumes from snapshots.
+
 ## Prerequisites
 
 Before deploying the components, ensure you have the following installed:
@@ -87,7 +89,7 @@ gcloud compute instances create test-client-vm \
     --no-address
 
 # Get the internal IP of the ADK agent service to use inside the VM
-echo "APP_URL=$(kubectl get svc adk-agent -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+echo "APP_URL=$(kubectl get svc adk-agent -n adk-agent-ns -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
 
 # Connect securely using IAP
 gcloud compute ssh test-client-vm \

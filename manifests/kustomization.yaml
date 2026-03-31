@@ -18,12 +18,14 @@ kind: Kustomization
 
 resources:
   - sandbox-ns.yaml
+  - busybox-sandbox-sa.yaml
   - python-sandbox-sa.yaml
   - sandbox-router.yaml
   - adk-agent.yaml
   - gateway.yaml
   - python-sandbox-template.yaml
   - vendor/sandbox-router-app.yaml
+  - storage
 
 configMapGenerator:
   - name: tf-outputs

@@ -20,7 +20,7 @@ locals {
 resource "google_project_iam_member" "adk_agent_wi_aiplatform_user" {
   project = module.agent_sandbox_project.project_id
   role    = "roles/aiplatform.user"
-  member  = "serviceAccount:${module.agent_sandbox_project.project_id}.svc.id.goog[default/adk-agent-sa]"
+  member  = "serviceAccount:${module.agent_sandbox_project.project_id}.svc.id.goog[adk-agent-ns/adk-agent-sa]"
 
   depends_on = [ google_container_cluster.agent_sandbox ]
 }

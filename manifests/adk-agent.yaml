@@ -14,16 +14,21 @@
 
 ---
 apiVersion: v1
+kind: Namespace
+metadata:
+  name: adk-agent-ns
+---
+apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: adk-agent-sa
-  namespace: default
+  namespace: adk-agent-ns
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: adk-agent
-  namespace: default
+  namespace: adk-agent-ns
 spec:
   replicas: 1
   selector:
@@ -64,7 +69,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: adk-agent
-  namespace: default
+  namespace: adk-agent-ns
   annotations:
     networking.gke.io/load-balancer-type: Internal
 spec:
@@ -108,4 +113,4 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: adk-agent-sa
-  namespace: default
+  namespace: adk-agent-ns
